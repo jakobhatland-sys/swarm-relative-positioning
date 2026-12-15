@@ -1,18 +1,21 @@
 import numpy as np
 
+
 def init_swarm(n=64, spacing=10.0, seed=0):
-    """Plasserer n droner i et rutenett med litt tilfeldig støy (meter, ENU)."""
+    """Place n UAVs on a grid with small random perturbations (metres, ENU)."""
     rng = np.random.default_rng(seed)
     side = int(np.ceil(np.sqrt(n)))
     grid = np.array([(i % side, i // side, 0) for i in range(n)]) * spacing
-    return grid + rng.normal(0, 1.0, grid.shape) + [0, 0, 50]  # 50 m høyde
+    return grid + rng.normal(0, 1.0, grid.shape) + [0, 0, 50]  # 50 m altitude
 
-#En Gauss-Markov-prosess trekker hver drone tilbake mot felles hastighet. 
-#Svermen holder dermed formasjonen, men med realistisk individuell variasjon. 
-#Standardverdiene gir 600 steg × 0,1 s = 60 s flyging.
 
 def simulate(pos0, steps=600, dt=0.1, v=(2.0, 0.0, 0.0), tau=5.0, sigma_v=0.3, seed=1):
-    """Felles hastighet v + individuell Gauss-Markov-avvik. Returnerer (steps, n, 3)."""
+    """Common velocity v plus an individual Gauss-Markov deviation. Returns (steps, n, 3).
+
+    The Gauss-Markov process pulls each UAV back towards the common velocity, so the
+    swarm keeps its formation with realistic individual variation.
+    Defaults give 600 steps × 0.1 s = 60 s of flight.
+    """
     rng = np.random.default_rng(seed)
     v = np.asarray(v, float)
     vel = np.tile(v, (len(pos0), 1))
