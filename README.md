@@ -1,5 +1,8 @@
 # Relative Positioning in UAV Swarms
 
+[![tests](https://github.com/jakobhatland-sys/swarm-relative-positioning/actions/workflows/tests.yml/badge.svg)](https://github.com/jakobhatland-sys/swarm-relative-positioning/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Estimation of relative and absolute position in a swarm of 64 UAVs by fusing UWB range measurements, RTK anchors and barometric altitude in a centralized (iterated) Extended Kalman Filter.
 
 **Research question:** How few anchors and how little connectivity can the swarm tolerate before relative and absolute positioning accuracy break down?
@@ -15,7 +18,7 @@ Estimation of relative and absolute position in a swarm of 64 UAVs by fusing UWB
 | UWB | Range to k nearest neighbours, σ = 0.1 m |
 | Anchors | RTK position, σ = 0.02 m, placed by farthest point sampling |
 | Barometer | Altitude for all UAVs, σ = 0.3 m (optional) |
-| Estimator | Centralized EKF/IEKF, state [p, v] per UAV (384 states), constant-velocity model, Joseph form |
+| Estimator | Centralized EKF/IEKF, state [p, v] per UAV (384 states), constant-velocity model, Joseph form, O(n²) block-wise prediction |
 | Evaluation | Absolute RMS, relative RMS (after Kabsch alignment), ANEES, Monte Carlo |
 
 Convergence is defined as relative RMS < 0.3 m (3σ_UWB). RMS and ANEES are reported as the median over converged runs.
@@ -25,7 +28,13 @@ Convergence is defined as relative RMS < 0.3 m (3σ_UWB). RMS and ANEES are repo
 ### 1. Filter verification
 With 16 anchors and k = 8, the filter converges to 7 cm RMS with ANEES 0.97 (95 % interval [0.91, 1.09]) for initial errors ≤ 1 m. At 2 m initial error it diverges. The implementation is correct, and the convergence basin lies between 1 and 2 m.
 
+![Position error and NEES over time](figures/nees_consistency.png)
+
+After the ~5 s transient, the normalized position NEES stays mostly within the 95 % χ² interval: the covariance is consistent with the actual error.
+
 ### 2. Anchors and connectivity (EKF, 1 m initial error, M = 10)
+
+![Convergence rate and relative RMS over anchors and k](figures/convergence_heatmap.png)
 
 | Anchors | k | Conv. | Abs. RMS [m] | Rel. RMS [m] | ANEES |
 |---:|---:|---:|---:|---:|---:|
@@ -98,17 +107,31 @@ With 16 anchors and k = 8, the filter converges to 7 cm RMS with ANEES 0.97 (95 
 
 ```
 src/swarm/        simulation.py, sensors.py, estimator.py, metrics.py
-tests/            unit tests (measurement model, Jacobian, IEKF, Kabsch)
-experiments/      anchor_sweep.py, compare_iekf.py, compare_baro.py, diagnose.py, plot_network.py
+tests/            unit tests (measurement model, Jacobian, IEKF, block-wise prediction, Kabsch)
+experiments/      anchor_sweep.py, compare_iekf.py, compare_baro.py, diagnose.py,
+                  plot_network.py, plot_results.py
+results/          raw Monte Carlo results (anchor_sweep.csv)
 figures/          generated figures
 ```
 
 ## Usage
 
-```powershell
-py -3.15 -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m pytest
-python experiments\anchor_sweep.py
+Requires Python ≥ 3.11.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest
+
+python experiments/anchor_sweep.py     # table 2, writes results/anchor_sweep.csv
+python experiments/compare_iekf.py     # table 3
+python experiments/compare_baro.py     # table 4
+python experiments/plot_results.py     # figures/convergence_heatmap.png, nees_consistency.png
 ```
+
+Run the experiments from the repository root.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

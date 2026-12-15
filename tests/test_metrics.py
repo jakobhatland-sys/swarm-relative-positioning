@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
-from src.swarm.simulation import init_swarm
-from src.swarm.metrics import relative_rms
+from swarm.simulation import init_swarm
+from swarm.metrics import relative_rms
 
 def test_relative_rms_ignores_rotation_and_translation():
     p = init_swarm(16)
